@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cookie Clicker Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #fff;
+        }
+
+        .game-container {
+            display: flex;
+            gap: 30px;
+            max-width: 1200px;
+            padding: 20px;
+        }
+
+        .main-section {
+            flex: 2;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .score-display {
+            font-size: 48px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .per-second {
+            font-size: 20px;
+            opacity: 0.8;
+            margin-bottom: 30px;
+        }
+
+        .click-button {
+            width: 250px;
+            height: 250px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(145deg, #ff6b6b, #ee5a6f);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            cursor: pointer;
+            font-size: 80px;
+            transition: all 0.1s;
+            position: relative;
+        }
+
+        .click-button:hover {
+            transform: scale(1.05);
+        }
+
+        .click-button:active {
+            transform: scale(0.95);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .click-animation {
+            position: absolute;
+            font-size: 30px;
+            font-weight: bold;
+            pointer-events: none;
+            animation: floatUp 1s ease-out forwards;
+        }
+
+        @keyframes floatUp {
+            to {
+                transform: translateY(-100px);
+                opacity: 0;
+            }
+        }
+
+        .upgrades-section {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .upgrades-section h2 {
+            margin-bottom: 20px;
+            font-size: 28px;
+        }
+
+        .upgrade-item {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+        }
+
+        .upgrade-item:hover:not(.disabled) {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateX(5px);
+        }
+
+        .upgrade-item.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .upgrade-name {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .upgrade-info {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .upgrade-cost {
+            color: #ffd700;
+            font-weight: bold;
+        }
+
+        .upgrade-count {
+            float: right;
+            background: rgba(255, 255, 255, 0.3);
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 14px;
+        }
+
+        /* Scrollbar styling */
+        .upgrades-section::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .upgrades-section::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+
+        .upgrades-section::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="main-section">
+            <div class="score-display" id="score">0 🍪</div>
+            <div class="per-second" id="perSecond">per second: 0</div>
+            <button class="click-button" id="clickButton">🍪</button>
+        </div>
+
+        <div class="upgrades-section">
+            <h2>Upgrades</h2>
+            <div id="upgradesContainer"></div>
+        </div>
+    </div>
+
+    <script>
+        class ClickerGame {
+            constructor() {
+                this.score = 0;
+                this.clickValue = 1;
+                this.passiveIncome = 0;
+                
+                this.upgrades = [
+                    {
+                        name: "Cursor",
+                        baseCost: 15,
+                        production: 0.1,
+                        count: 0,
+                        emoji: "👆"
+                    },
+                    {
+                        name: "Grandma",
+                        baseCost: 100,
+                        production: 1,
+                        count: 0,
+                        emoji: "👵"
+                    },
+                    {
+                        name: "Farm",
+                        baseCost: 500,
+                        production: 5,
+                        count: 0,
+                        emoji: "🚜"
+                    },
+                    {
+                        name: "Factory",
+                        baseCost: 3000,
+                        production: 25,
+                        count: 0,
+                        emoji: "🏭"
+                    },
+                    {
+                        name: "Bank",
+                        baseCost: 10000,
+                        production: 100,
+                        count: 0,
+                        emoji: "🏦"
+                    },
+                    {
+                        name: "Spaceship",
+                        baseCost: 50000,
+                        production: 500,
+                        count: 0,
+                        emoji: "🚀"
+                    }
+                ];
+
+                this.init();
+            }
+
+            init() {
+                this.clickButton = document.getElementById('clickButton');
+                this.scoreDisplay = document.getElementById('score');
+                this.perSecondDisplay = document.getElementById('perSecond');
+                this.upgradesContainer = document.getElementById('upgradesContainer');
+
+                this.clickButton.addEventListener('click', (e) => this.handleClick(e));
+                
+                this.renderUpgrades();
+                this.startPassiveIncome();
+                this.updateDisplay();
+            }
+
+            handleClick(e) {
+                this.score += this.clickValue;
+                this.updateDisplay();
+                this.showClickAnimation(e);
+            }
+
+            showClickAnimation(e) {
+                const animation = document.createElement('div');
+                animation.className = 'click-animation';
+                animation.textContent = `+${this.clickValue}`;
+                animation.style.left = e.offsetX + 'px';
+                animation.style.top = e.offsetY + 'px';
+                
+                this.clickButton.appendChild(animation);
+                
+                setTimeout(() => animation.remove(), 1000);
+            }
+
+            buyUpgrade(index) {
+                const upgrade = this.upgrades[index];
+                const cost = this.getUpgradeCost(upgrade);
+
+                if (this.score >= cost) {
+                    this.score -= cost;
+                    upgrade.count++;
+                    this.passiveIncome += upgrade.production;
+                    this.updateDisplay();
+                    this.renderUpgrades();
+                }
+            }
+
+            getUpgradeCost(upgrade) {
+                return Math.floor(upgrade.baseCost * Math.pow(1.15, upgrade.count));
+            }
+
+            renderUpgrades() {
+                this.upgradesContainer.innerHTML = '';
+                
+                this.upgrades.forEach((upgrade, index) => {
+                    const cost = this.getUpgradeCost(upgrade);
+                    const canAfford = this.score >= cost;
+                    
+                    const upgradeElement = document.createElement('div');
+                    upgradeElement.className = `upgrade-item ${!canAfford ? 'disabled' : ''}`;
+                    upgradeElement.onclick = () => this.buyUpgrade(index);
+                    
+                    upgradeElement.innerHTML = `
+                        <div class="upgrade-name">
+                            ${upgrade.emoji} ${upgrade.name}
+                            ${upgrade.count > 0 ? `<span class="upgrade-count">${upgrade.count}</span>` : ''}
+                        </div>
+                        <div class="upgrade-info">
+                            Cost: <span class="upgrade-cost">${cost} 🍪</span><br>
+                            Produces: ${upgrade.production}/sec
+                        </div>
+                    `;
+                    
+                    this.upgradesContainer.appendChild(upgradeElement);
+                });
+            }
+
+            startPassiveIncome() {
+                setInterval(() => {
+                    if (this.passiveIncome > 0) {
+                        this.score += this.passiveIncome / 10;
+                        this.updateDisplay();
+                    }
+                }, 100);
+
+                setInterval(() => {
+                    this.renderUpgrades();
+                }, 500);
+            }
+
+            updateDisplay() {
+                this.scoreDisplay.textContent = `${Math.floor(this.score)} 🍪`;
+                this.perSecondDisplay.textContent = `per second: ${this.passiveIncome.toFixed(1)}`;
+            }
+        }
+
+        // Start the game
+        const game = new ClickerGame();
+    </script>
+</body>
+</html>
